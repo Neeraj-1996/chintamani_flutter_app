@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
+import '../../core/network/api_client.dart';
 import '../../core/routes/app_routes.dart';
 import 'app_end_drawer_styles.dart';
 
@@ -519,8 +520,6 @@ class AppEndDrawer extends StatelessWidget {
   }
 
   Future<void> _confirmAndLogout(BuildContext context) async {
-    Navigator.of(context).pop();
-
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -545,13 +544,9 @@ class AppEndDrawer extends StatelessWidget {
     if (onLogout != null) {
       await onLogout!();
     } else {
+      ApiClient.instance.setTokens(accessToken: '', refreshToken: '');
       final preferences = await SharedPreferences.getInstance();
-      await preferences.remove('accessToken');
-      await preferences.remove('refreshToken');
-      await preferences.remove('phoneNo');
-      await preferences.remove('user');
-      await preferences.remove('user_name');
-      await preferences.remove('user_email');
+      await preferences.clear();
     }
 
     if (!context.mounted) return;

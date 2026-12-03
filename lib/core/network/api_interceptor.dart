@@ -33,9 +33,19 @@ class ChintamaniApiInterceptor extends Interceptor {
       options.headers['Content-Type'] = 'application/json';
     }
 
-    // Attach Bearer token if available
-    final token = await getAccessToken();
-    if (token != null && token.isNotEmpty) {
+    if (ApiEndpoints.isPublicAuthEndpoint(options.path)) {
+      options.headers.remove('Authorization');
+      options.headers.remove('authorization');
+    } else {
+      final token = await getAccessToken();
+      if (token == null || token.isEmpty) {
+        return handler.reject(
+          DioException(
+            requestOptions: options,
+            error: ApiException('Authentication token is missing.'),
+          ),
+        );
+      }
       options.headers['Authorization'] = 'Bearer $token';
     }
 
@@ -89,6 +99,7 @@ class ChintamaniApiInterceptor extends Interceptor {
 
     // Handle 401 Unauthorized -> Attempt automatic token refresh
     if (err.response?.statusCode == 401 &&
+        !ApiEndpoints.isPublicAuthEndpoint(err.requestOptions.path) &&
         !err.requestOptions.path.contains(ApiEndpoints.refreshToken)) {
       final refreshed = await _attemptTokenRefresh();
       if (refreshed) {

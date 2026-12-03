@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/api_endpoints.dart';
 import 'api_interceptor.dart';
@@ -18,21 +19,32 @@ class ApiClient {
       ChintamaniApiInterceptor(
         dio: dio,
         getAccessToken: () async {
-          // TODO: Replace with FlutterSecureStorage / SharedPreferences read
-          return _inMemoryAccessToken;
+          if (_inMemoryAccessToken?.isNotEmpty == true) {
+            return _inMemoryAccessToken;
+          }
+          final preferences = await SharedPreferences.getInstance();
+          return preferences.getString('accessToken');
         },
         getRefreshToken: () async {
-          // TODO: Replace with FlutterSecureStorage / SharedPreferences read
-          return _inMemoryRefreshToken;
+          if (_inMemoryRefreshToken?.isNotEmpty == true) {
+            return _inMemoryRefreshToken;
+          }
+          final preferences = await SharedPreferences.getInstance();
+          return preferences.getString('refreshToken');
         },
         onTokensUpdated: (newAccess, newRefresh) async {
           _inMemoryAccessToken = newAccess;
           _inMemoryRefreshToken = newRefresh;
+          final preferences = await SharedPreferences.getInstance();
+          await preferences.setString('accessToken', newAccess);
+          await preferences.setString('refreshToken', newRefresh);
         },
         onSessionExpired: () async {
           _inMemoryAccessToken = null;
           _inMemoryRefreshToken = null;
-          // TODO: Navigate to Login screen if needed
+          final preferences = await SharedPreferences.getInstance();
+          await preferences.remove('accessToken');
+          await preferences.remove('refreshToken');
         },
       ),
     );

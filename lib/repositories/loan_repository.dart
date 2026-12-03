@@ -44,7 +44,7 @@ class LoanRepository {
           nestedStatus is Map ? nestedStatus : statusData,
         );
         developer.log(
-          'LoanStatus response parsed (HTTP ${response.statusCode}, '
+          'FDSDFS FDSSD LoanStatus response parsed (HTTP ${response.statusCode}, '
           'Loan_Status: ${result['Loan_Status']})',
           name: 'LOAN_STATUS_API',
         );
@@ -182,26 +182,16 @@ class LoanRepository {
   /// Fetches the saved user's loan status for HomeScreen.
   Future<HomeDashboardData> fetchDashboardData() async {
     final preferences = await SharedPreferences.getInstance();
-    final phoneNumber = preferences.getString('phoneNo') ?? '';
-    if (phoneNumber.isEmpty) {
-      if (kDebugMode) {
-        debugPrint('[HOME_DASHBOARD] Request skipped: no saved phoneNo.');
-      }
-      throw ApiException('No saved phone number is available.');
-    }
 
     if (kDebugMode) {
       debugPrint(
         '[HOME_DASHBOARD] POST '
         '${ApiEndpoints.baseUrl}${ApiEndpoints.loanStatusHome} '
-        '(phone sourced from SharedPreferences)',
+        '(Bearer token authentication)',
       );
     }
     try {
-      final response = await _dio.post(
-        ApiEndpoints.loanStatusHome,
-        data: {'phone': phoneNumber},
-      );
+      final response = await _dio.post(ApiEndpoints.loanStatusHome);
       final raw = response.data;
       if (raw is! Map) {
         throw ApiException('Unexpected loan status response.');

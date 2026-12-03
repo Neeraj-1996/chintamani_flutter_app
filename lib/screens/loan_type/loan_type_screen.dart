@@ -114,6 +114,7 @@ class LoanTypeScreen extends StatelessWidget {
                 LoanTypeCard(
                   title: 'Personal Loan',
                   badge: 'Instant',
+                  isAccordion: true,
                   description: 'Get financial assistance for your personal needs, including medical expenses, education, travel, or unexpected expenses.',
                   image: AppAssets.loanType1,
                   benefits: const [
@@ -134,6 +135,7 @@ class LoanTypeScreen extends StatelessWidget {
                 LoanTypeCard(
                   title: 'Loan Against Property',
                   badge: 'High Value',
+                  isAccordion: true,
                   description: 'Unlock the financial value of your property and get access to funds for your personal or business requirements.',
                   image: AppAssets.loanType2,
                   benefits: const [

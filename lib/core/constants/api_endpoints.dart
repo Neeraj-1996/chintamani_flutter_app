@@ -1,7 +1,7 @@
 class ApiEndpoints {
   ApiEndpoints._();
 
-  static const String baseUrl = 'https://www.chintamanifinlease.com/api/';
+  static const String baseUrl = 'https://www.chintamanifinlease.com/api/v1/';
 
   static const String sendOtp = 'sendOtp';
   static const String verifyOtp = 'verifyOtp';
@@ -18,4 +18,14 @@ class ApiEndpoints {
   static const String reviewReasons = 'getReason';
   static const String submitReviewReason = 'reason';
 
+  static bool isPublicAuthEndpoint(String path) {
+    final normalizedPath = path.split('?').first;
+    final segments = normalizedPath
+        .split('/')
+        .where((segment) => segment.isNotEmpty)
+        .toList();
+    if (segments.isEmpty) return false;
+    final endpoint = segments.last;
+    return endpoint == sendOtp || endpoint == verifyOtp;
+  }
 }

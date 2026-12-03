@@ -25,6 +25,7 @@ class HeroLoanCard extends StatelessWidget {
 
     final bool isDisbursed =
         data.statusLabel.trim().toLowerCase() == 'disbursed';
+    final bool isRejected = data.statusLabel.trim().toLowerCase() == 'rejected';
 
     return Container(
       width: double.infinity,
@@ -216,6 +217,8 @@ class HeroLoanCard extends StatelessWidget {
                         child: Text(
                           isDisbursed
                               ? 'LOAN DISBURSED'
+                              : isRejected
+                              ? 'LOAN REJECTED'
                               : '${data.statusLabel} '
                                     '(Step ${data.currentStep} '
                                     'of ${data.totalSteps})',

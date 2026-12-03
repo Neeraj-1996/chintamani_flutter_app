@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../core/constants/app_fonts.dart';
+import '../../../core/widgets/app_button.dart';
 
 class LoanBottomButton extends StatelessWidget {
   const LoanBottomButton({
@@ -36,29 +36,15 @@ class LoanBottomButton extends StatelessWidget {
       child: SizedBox(
         height: AppDimensions.height(context, 50),
         width: double.infinity,
-        child: ElevatedButton.icon(
+        child: AppButton(
+          label: label,
           onPressed: onPressed,
-          icon: Icon(
-            Icons.arrow_forward,
-            size: AppDimensions.fontSize(context, 17),
-          ),
-          label: Text(
-            label,
-            style: TextStyle(
-              fontFamily: AppFonts.family,
-              fontSize: AppDimensions.fontSize(context, 12),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.blueChinta,
-            foregroundColor: AppColors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(
-                AppDimensions.width(context, 9),
-              ),
-            ),
-          ),
+          showArrow: true,
+          backgroundColor: AppColors.blueChinta,
+          foregroundColor: AppColors.white,
+          minimumHeight: 50,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

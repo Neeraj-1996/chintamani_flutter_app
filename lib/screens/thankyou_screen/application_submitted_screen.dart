@@ -507,28 +507,6 @@ class _ApplicationSubmittedScreenState
         onPressed: () => Navigator.maybePop(context),
       ),
       titleSpacing: 0,
-      title: Row(
-        children: [
-          // Container(
-          //   // width: w(28),
-          //   // height: w(28),
-          //   // decoration: BoxDecoration(
-          //   //   color: AppColors.primaryText,
-          //   //   borderRadius: BorderRadius.circular(w(7)),
-          //   // ),
-          //   // child: Icon(
-          //   //   Icons.account_balance,
-          //   //   size: w(16),
-          //   //   color: AppColors.white,
-          //   // ),
-          // ),
-          // SizedBox(width: w(10)),
-          // Text(
-          //   'Chintamani Finlease',
-          //   style: ApplicationSubmittedStyles.appBarTitle(context),
-          // ),
-        ],
-      ),
     );
   }
 

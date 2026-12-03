@@ -15,6 +15,7 @@ class LoanTypeCard extends StatelessWidget {
     required this.benefits,
     required this.buttonLabel,
     required this.onPressed,
+    this.isAccordion = false,
   });
 
   final String title;
@@ -24,6 +25,48 @@ class LoanTypeCard extends StatelessWidget {
   final List<String> benefits;
   final String buttonLabel;
   final VoidCallback onPressed;
+  final bool isAccordion;
+
+  Widget _buildHeader(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Text(title, style: LoanTypeStyles.cardTitle(context))),
+        SizedBox(width: AppDimensions.width(context, 10)),
+        Container(
+          margin: EdgeInsets.only(top: AppDimensions.height(context, 4)),
+          padding: EdgeInsets.symmetric(
+            horizontal: AppDimensions.width(context, 15),
+            vertical: AppDimensions.height(context, 7),
+          ),
+          decoration: LoanTypeStyles.badgeDecoration(context),
+          child: Text(badge, style: LoanTypeStyles.badgeText(context)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIllustration(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      height: AppDimensions.height(context, 210),
+      padding: EdgeInsets.all(AppDimensions.width(context, 0)),
+      decoration: LoanTypeStyles.illustrationDecoration(context),
+      child: Image.asset(
+        image,
+        width: AppDimensions.width(context, 250),
+        height: AppDimensions.height(context, 250),
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) {
+          return Icon(
+            Icons.image_outlined,
+            size: AppDimensions.fontSize(context, 20),
+            color: AppColors.blueChinta,
+          );
+        },
+      ),
+    );
+  }
 
   Widget _buildBenefit(BuildContext context, String text) {
     return Padding(
@@ -50,90 +93,59 @@ class LoanTypeCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(AppDimensions.width(context, 10)),
       decoration: LoanTypeStyles.cardDecoration(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Loan illustration
-          Container(
-            width: double.infinity,
-            height: AppDimensions.height(context, 210),
-            padding: EdgeInsets.all(AppDimensions.width(context, 0)),
-            decoration: LoanTypeStyles.illustrationDecoration(context),
-            child: Image.asset(
-              image,
-              width: AppDimensions.width(context, 250),
-              height: AppDimensions.height(context, 250),
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(
-                  Icons.image_outlined,
-                  size: AppDimensions.fontSize(context, 20),
-                  color: AppColors.blueChinta,
-                );
-              },
-            ),
-          ),
-          SizedBox(height: AppDimensions.height(context, 27)),
-
-          // Title and badge
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(title, style: LoanTypeStyles.cardTitle(context)),
+      child: isAccordion
+          ? Material(
+              color: Colors.transparent,
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                title: _buildHeader(context),
+                children: [_buildDetails(context, includeHeader: false)],
               ),
-              SizedBox(width: AppDimensions.width(context, 10)),
-              Container(
-                margin: EdgeInsets.only(top: AppDimensions.height(context, 4)),
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppDimensions.width(context, 15),
-                  vertical: AppDimensions.height(context, 7),
-                ),
-                decoration: LoanTypeStyles.badgeDecoration(context),
-                child: Text(badge, style: LoanTypeStyles.badgeText(context)),
-              ),
-            ],
+            )
+          : _buildDetails(context, includeHeader: true),
+    );
+  }
+
+  Widget _buildDetails(BuildContext context, {required bool includeHeader}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildIllustration(context),
+        SizedBox(
+          height: AppDimensions.height(context, includeHeader ? 27 : 16),
+        ),
+        if (includeHeader) _buildHeader(context),
+        if (includeHeader) SizedBox(height: AppDimensions.height(context, 12)),
+        Text(description, style: LoanTypeStyles.cardDescription(context)),
+        SizedBox(height: AppDimensions.height(context, 23)),
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(
+            AppDimensions.width(context, 18),
+            AppDimensions.height(context, 20),
+            AppDimensions.width(context, 16),
+            AppDimensions.height(context, 3),
           ),
-
-          SizedBox(height: AppDimensions.height(context, 12)),
-
-          // Description
-          Text(description, style: LoanTypeStyles.cardDescription(context)),
-
-          SizedBox(height: AppDimensions.height(context, 23)),
-
-          // Benefits
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(
-              AppDimensions.width(context, 18),
-              AppDimensions.height(context, 20),
-              AppDimensions.width(context, 16),
-              AppDimensions.height(context, 3),
-            ),
-            decoration: LoanTypeStyles.benefitsDecoration(context),
-            child: Column(
-              children: benefits
-                  .map((benefit) => _buildBenefit(context, benefit))
-                  .toList(),
-            ),
+          decoration: LoanTypeStyles.benefitsDecoration(context),
+          child: Column(
+            children: benefits
+                .map((benefit) => _buildBenefit(context, benefit))
+                .toList(),
           ),
-
-          SizedBox(height: AppDimensions.height(context, 23)),
-
-          // Existing reusable button
-          AppButton(
-            label: buttonLabel,
-            onPressed: onPressed,
-            showArrow: true,
-            minimumHeight: 50,
-            backgroundColor: AppColors.blueChinta,
-            foregroundColor: AppColors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
-        ],
-      ),
+        ),
+        SizedBox(height: AppDimensions.height(context, 23)),
+        AppButton(
+          label: buttonLabel,
+          onPressed: onPressed,
+          showArrow: true,
+          minimumHeight: 50,
+          backgroundColor: AppColors.blueChinta,
+          foregroundColor: AppColors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+      ],
     );
   }
 }
