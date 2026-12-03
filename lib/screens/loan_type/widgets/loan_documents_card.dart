@@ -34,52 +34,35 @@ class LoanDocumentsCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(AppDimensions.width(context, 14)),
       decoration: LoanStyles.card(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const LoanAssetIcon(
-                asset: 'documents.png',
-                fallback: Icons.description,
-              ),
-              SizedBox(width: AppDimensions.width(context, 8)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Documents Required',
-                      style: LoanStyles.label(context),
-                    ),
-                    SizedBox(height: AppDimensions.height(context, 2)),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontFamily: AppFonts.family,
-                        color: AppColors.secondaryText,
-                        fontSize: AppDimensions.fontSize(context, 10),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.keyboard_arrow_down,
-                color: AppColors.blueChinta,
-                size: AppDimensions.fontSize(context, 24),
-              ),
-            ],
+      child: Material(
+        color: Colors.transparent,
+        child: ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: EdgeInsets.zero,
+          leading: const LoanAssetIcon(
+            asset: 'documents.png',
+            fallback: Icons.description,
           ),
-          SizedBox(height: AppDimensions.height(context, 12)),
-          ...documents.map(
-            (doc) => LoanDocumentRow(
-              icon: doc.icon,
-              fallback: doc.fallback,
-              text: doc.text,
+          title: Text('Documents Required', style: LoanStyles.label(context)),
+          subtitle: Text(
+            subtitle,
+            style: TextStyle(
+              fontFamily: AppFonts.family,
+              color: AppColors.secondaryText,
+              fontSize: AppDimensions.fontSize(context, 10),
             ),
           ),
-        ],
+          children: [
+            SizedBox(height: AppDimensions.height(context, 12)),
+            ...documents.map(
+              (doc) => LoanDocumentRow(
+                icon: doc.icon,
+                fallback: doc.fallback,
+                text: doc.text,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

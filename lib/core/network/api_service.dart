@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/api_endpoints.dart';
+import 'api_client.dart';
 import 'api_exception.dart';
 
 class ApiService {
@@ -22,11 +23,23 @@ class ApiService {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          if (ApiEndpoints.isPublicAuthEndpoint(options.path)) {
+            options.headers.remove('Authorization');
+            options.headers.remove('authorization');
+            return handler.next(options);
+          }
+
           final prefs = await SharedPreferences.getInstance();
           final token = prefs.getString('accessToken');
-          if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
+          if (token == null || token.isEmpty) {
+            return handler.reject(
+              DioException(
+                requestOptions: options,
+                error: ApiException('Authentication token is missing.'),
+              ),
+            );
           }
+          options.headers['Authorization'] = 'Bearer $token';
           return handler.next(options);
         },
       ),
@@ -92,14 +105,29 @@ class ApiService {
   Future<Map<String, dynamic>> verifyOtp(dynamic formData) async {
     final data = await _post(ApiEndpoints.verifyOtp, formData);
 
-    if (data['status'] == true) {
+    if (data['status'] == true ||
+        data['status'] == 200 ||
+        data['status'] == '200') {
       final prefs = await SharedPreferences.getInstance();
       final userDetails = data['user_details'];
-      if (userDetails is List && userDetails.isNotEmpty) {
+      if (userDetails is Map) {
+        await prefs.setString('user', jsonEncode(userDetails));
+      } else if (userDetails is List && userDetails.isNotEmpty) {
         await prefs.setString('user', jsonEncode(userDetails[0]));
       }
       if (data['token'] != null) {
-        await prefs.setString('accessToken', data['token'].toString());
+        final token = data['token'].toString();
+        final refreshToken = data['refresh_token']?.toString() ?? '';
+        await prefs.setString('accessToken', token);
+        if (refreshToken.isNotEmpty) {
+          await prefs.setString('refreshToken', refreshToken);
+        } else {
+          await prefs.remove('refreshToken');
+        }
+        ApiClient.instance.setTokens(
+          accessToken: token,
+          refreshToken: refreshToken,
+        );
       }
     }
     return data;

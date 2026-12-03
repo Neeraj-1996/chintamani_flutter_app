@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/api_endpoints.dart';
+import '../core/helper/otp_sms_autofill.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 
@@ -26,9 +27,9 @@ class UserProfileModel {
   factory UserProfileModel.fromJson(Map<String, dynamic> json) {
     return UserProfileModel(
       id: json['id']?.toString() ?? '',
-      fullName: json['full_name'] ?? 'Neeraj Singh',
-      phoneNumber: json['phone_number'] ?? '',
-      email: json['email'] ?? '',
+      fullName: (json['user_name'] ?? json['full_name'] ?? '').toString(),
+      phoneNumber: (json['phone_no'] ?? json['phone_number'] ?? '').toString(),
+      email: (json['user_email'] ?? json['email'] ?? '').toString(),
       kycVerified: json['kyc_verified'] ?? false,
     );
   }
@@ -41,6 +42,7 @@ class AuthRepository {
 
   Future<bool> sendOtp(String phoneNumber) async {
     try {
+      await OtpSmsAutofill.instance.startListening();
       final response = await _dio.post(
         ApiEndpoints.sendOtp,
         data: {'phone_no': phoneNumber},
@@ -137,11 +139,16 @@ class AuthRepository {
         await prefs.setString('user_name', name.toString());
       }
       await prefs.setString('user', jsonEncode(userDetails));
-      if (token.isNotEmpty) {
-        await prefs.setString('accessToken', token);
+      if (token.isEmpty) {
+        throw ApiException(
+          'OTP verification response did not include a token.',
+        );
       }
+      await prefs.setString('accessToken', token);
       if (refreshToken.isNotEmpty) {
         await prefs.setString('refreshToken', refreshToken);
+      } else {
+        await prefs.remove('refreshToken');
       }
 
       developer.log(
@@ -176,5 +183,4 @@ class AuthRepository {
     final result = value?.toString();
     return result == null || result.isEmpty ? fallback : result;
   }
-
 }

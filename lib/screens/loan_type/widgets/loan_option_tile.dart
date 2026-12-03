@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../loan/loan_styles.dart';
 import 'loan_asset_icon.dart';
@@ -37,11 +36,6 @@ class LoanOptionTile extends StatelessWidget {
                 Text(value, style: LoanStyles.label(context, size: 11)),
               ],
             ),
-          ),
-          Icon(
-            Icons.chevron_right,
-            color: AppColors.blueChinta,
-            size: AppDimensions.fontSize(context, 24),
           ),
         ],
       ),

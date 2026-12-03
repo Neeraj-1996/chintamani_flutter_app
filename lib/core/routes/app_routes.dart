@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../screens/auth/login_screen.dart';
+import '../../screens/app_update/app_update_screen.dart';
 import '../../screens/loan_type/loan_type_screen.dart';
 import '../../screens/loan_type/loan/loan_against_property_screen.dart';
 import '../../screens/loan_type/loan/personal_loan_screen.dart';
@@ -11,6 +12,7 @@ import '../../screens/thankyou_screen/application_submitted_screen.dart';
 import '../../screens/home/home_screen.dart';
 import '../../screens/home/home_dashboard_data.dart';
 import '../../screens/loan_details/loan_details_screen.dart';
+import '../../screens/onboarding/onboarding_screen.dart';
 import '../../screens/basic_detail/basic_details_screen.dart';
 import '../../screens/kyc_detail/kyc_verification_screen.dart';
 import '../../screens/financial_document/financial_document.dart';
@@ -37,6 +39,7 @@ class AppRoutes {
   static const String loanCalculator = '/loan-calculator';
   static const String applicationSubmitted = '/application-submitted';
   static const String home = '/home';
+  static const String welcome = '/welcome';
   static const String profile = '/profile';
   static const String loanDetails = '/loan-details';
   static const String basicDetails = '/basic-details';
@@ -48,8 +51,11 @@ class AppRoutes {
   static const String splash = '/splash';
   static const String privacyPolicyDrawer = '/privacy-policy-drawer';
   static const String termsAndConditionsDrawer = '/terms-and-conditions-drawer';
+  static const String appUpdate = '/app-update';
 
-  static String? destinationForLoanStatus(Map<String, dynamic> status) {
+  static String destinationForLoanStatus(Map<String, dynamic>? status) {
+    if (status == null) return welcome;
+
     String value(String key) => status[key]?.toString() ?? '';
 
     if (value('Personal_Details') == '0') {
@@ -57,15 +63,6 @@ class AppRoutes {
     }
     if (value('Company_Details') == '0') {
       return companyDetails;
-    }
-    if (value('Basic_Details') == '0') {
-      return basicDetails;
-    }
-    if (value('kycDocuments') == '0') {
-      return kycVerification;
-    }
-    if (value('LoanDocuments') == '0') {
-      return financialDocument;
     }
     if (const {
       'Verify',
@@ -79,7 +76,16 @@ class AppRoutes {
     }.contains(value('Loan_Status'))) {
       return home;
     }
-    return null;
+    if (value('Basic_Details') == '0') {
+      return basicDetails;
+    }
+    if (value('kycDocuments') == '0') {
+      return kycVerification;
+    }
+    if (value('LoanDocuments') == '0') {
+      return financialDocument;
+    }
+    return welcome;
   }
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
@@ -107,6 +113,11 @@ class AppRoutes {
       case login:
         return MaterialPageRoute<void>(
           builder: (_) => const LoginScreen(),
+          settings: settings,
+        );
+      case appUpdate:
+        return MaterialPageRoute<void>(
+          builder: (_) => const AppUpdateScreen(),
           settings: settings,
         );
       case personalDetails:
@@ -142,6 +153,15 @@ class AppRoutes {
       case home:
         return MaterialPageRoute<void>(
           builder: (_) => const HomeScreen(),
+          settings: settings,
+        );
+      case welcome:
+        return MaterialPageRoute<void>(
+          builder: (context) => OnboardingScreen(
+            onGetStarted: () {
+              Navigator.of(context).pushReplacementNamed(loanType);
+            },
+          ),
           settings: settings,
         );
       case profile:

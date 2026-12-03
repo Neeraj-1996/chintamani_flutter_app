@@ -114,6 +114,7 @@ class HomeDashboardData {
     final rawLoanAmount = num.tryParse(json['loan_amount']?.toString() ?? '');
     final rawTenureMonths = json['tenure_month'] ?? json['tenure_months'];
     final tenureMonths = int.tryParse(rawTenureMonths?.toString() ?? '') ?? 0;
+    final rawInterestRate = json['apr_rate'] ?? json['interest_rate'];
 
     // Map API status to application step
     final currentStep = switch (normalizedStatus) {
@@ -213,10 +214,7 @@ class HomeDashboardData {
       totalSteps: totalSteps,
 
       statusLabel: displayStatus,
-      aprRate:
-          json['apr_rate']?.toString() ??
-          json['interest_rate']?.toString() ??
-          '5%',
+      aprRate: _formatInterestRate(rawInterestRate),
 
       completionPercentage: normalizedStatus == 'sanction'
           ? 95
@@ -331,6 +329,12 @@ class HomeDashboardData {
     ];
     final localDate = date.toLocal();
     return '${localDate.day} ${months[localDate.month - 1]} ${localDate.year}';
+  }
+
+  static String _formatInterestRate(dynamic value) {
+    final rate = value?.toString().trim();
+    if (rate == null || rate.isEmpty) return '5%';
+    return rate.endsWith('%') ? rate : '$rate%';
   }
 
   static int? _parseEmiPaidCount(Map<String, dynamic> json) {

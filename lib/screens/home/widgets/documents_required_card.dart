@@ -22,6 +22,9 @@ class DocumentsRequiredCard extends StatelessWidget {
   Widget build(BuildContext context) {
     double w(double value) => AppDimensions.width(context, value);
     double h(double value) => AppDimensions.height(context, value);
+    final canUploadDocuments =
+        data.statusLabel.trim().toLowerCase() == 'pending' &&
+        !data.documentsUploaded;
 
     return Container(
       width: double.infinity,
@@ -103,7 +106,7 @@ class DocumentsRequiredCard extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: h(14)),
-                if (!data.documentsUploaded)
+                if (canUploadDocuments)
                   GestureDetector(
                     onTap:
                         onUploadDocuments ??

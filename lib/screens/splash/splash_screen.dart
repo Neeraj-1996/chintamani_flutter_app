@@ -11,8 +11,6 @@ import '../../core/constants/app_fonts.dart';
 import '../../core/network/api_client.dart';
 import '../../core/routes/app_routes.dart';
 import '../../repositories/loan_repository.dart';
-import '../loan_type/loan_type_screen.dart';
-import '../onboarding/onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
@@ -121,14 +119,8 @@ class _SplashScreenState extends State<SplashScreen>
         phoneNumber: phoneNumber,
       );
       if (!mounted) return;
-      final destination = loanStatus == null
-          ? null
-          : AppRoutes.destinationForLoanStatus(loanStatus);
-      if (destination == null) {
-        _showWelcome();
-      } else {
-        Navigator.of(context).pushReplacementNamed(destination);
-      }
+      final destination = AppRoutes.destinationForLoanStatus(loanStatus);
+      Navigator.of(context).pushReplacementNamed(destination);
     } catch (error) {
       developer.log(
         'LoanStatus lookup failed; opening welcome screen',
@@ -140,17 +132,7 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _showWelcome() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (onboardingContext) => OnboardingScreen(
-          onGetStarted: () {
-            Navigator.of(onboardingContext).pushReplacement(
-              MaterialPageRoute<void>(builder: (_) => const LoanTypeScreen()),
-            );
-          },
-        ),
-      ),
-    );
+    Navigator.of(context).pushReplacementNamed(AppRoutes.welcome);
   }
 
   @override

@@ -12,7 +12,6 @@ class DocumentRepository {
   final Dio _dio;
 
   Future<void> uploadKycDocuments({
-    required String phone,
     required Uint8List profileImage,
     required Uint8List panImage,
     required Uint8List aadhaarFrontImage,
@@ -21,7 +20,6 @@ class DocumentRepository {
     try {
       final jpegType = DioMediaType('image', 'jpeg');
       final formData = FormData.fromMap({
-        'phone': phone,
         'profile_pic': MultipartFile.fromBytes(
           profileImage,
           filename: 'profile_pic.jpg',
@@ -73,7 +71,6 @@ class DocumentRepository {
   }
 
   Future<void> uploadFinancialDocuments({
-    required String phone,
     required Uint8List salarySlip1,
     required String salarySlip1Name,
     required Uint8List salarySlip2,
@@ -88,7 +85,6 @@ class DocumentRepository {
     try {
       final pdfType = DioMediaType('application', 'pdf');
       final formData = FormData.fromMap({
-        'phone': phone,
         'salary_slip1': MultipartFile.fromBytes(
           salarySlip1,
           filename: salarySlip1Name.isEmpty
@@ -148,5 +144,4 @@ class DocumentRepository {
           : ApiException.fromDioError(e);
     }
   }
-
 }

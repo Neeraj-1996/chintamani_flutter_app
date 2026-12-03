@@ -65,12 +65,7 @@ class AuthProvider extends ChangeNotifier {
     ApiClient.instance.setTokens(accessToken: '', refreshToken: '');
 
     final preferences = await SharedPreferences.getInstance();
-    await preferences.remove('accessToken');
-    await preferences.remove('refreshToken');
-    await preferences.remove('phoneNo');
-    await preferences.remove('user');
-    await preferences.remove('user_name');
-    await preferences.remove('user_email');
+    await preferences.clear();
 
     notifyListeners();
   }

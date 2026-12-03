@@ -6,6 +6,7 @@ import 'package:pinput/pinput.dart';
 
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/helper/otp_sms_autofill.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/widgets/auth_header.dart';
 import '../../repositories/auth_repository.dart';
@@ -32,6 +33,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
   final _otpController = TextEditingController();
   final _authRepository = AuthRepository();
+  StreamSubscription<String>? _otpCodeSubscription;
   Timer? _timer;
   int _seconds = 28;
   bool _isVerifying = false;
@@ -40,7 +42,20 @@ class _OtpScreenState extends State<OtpScreen> {
   @override
   void initState() {
     super.initState();
+    _otpCodeSubscription = OtpSmsAutofill.instance.codes.listen(_applyOtpCode);
+    final receivedCode = OtpSmsAutofill.instance.latestCode;
+    if (receivedCode != null) _applyOtpCode(receivedCode);
     _startTimer();
+  }
+
+  void _applyOtpCode(String code) {
+    final otp = code.replaceAll(RegExp(r'\D'), '');
+    if (otp.length != _otpLength || !mounted) return;
+
+    _otpController.value = TextEditingValue(
+      text: otp,
+      selection: TextSelection.collapsed(offset: otp.length),
+    );
   }
 
   void _startTimer() {
@@ -59,6 +74,8 @@ class _OtpScreenState extends State<OtpScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    unawaited(_otpCodeSubscription?.cancel());
+    unawaited(OtpSmsAutofill.instance.stopListening());
     _otpController.dispose();
     super.dispose();
   }
@@ -90,10 +107,8 @@ class _OtpScreenState extends State<OtpScreen> {
       final rawLoanStatus = response['loan_status'];
       final loanStatus = rawLoanStatus is Map
           ? Map<String, dynamic>.from(rawLoanStatus)
-          : <String, dynamic>{};
-      final destination =
-          AppRoutes.destinationForLoanStatus(loanStatus) ??
-          AppRoutes.personalDetails;
+          : null;
+      final destination = AppRoutes.destinationForLoanStatus(loanStatus);
       Navigator.pushNamedAndRemoveUntil(context, destination, (route) => false);
     } catch (error) {
       if (!mounted) return;
@@ -208,6 +223,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         length: _otpLength,
                         controller: _otpController,
                         keyboardType: TextInputType.number,
+                        autofillHints: const [AutofillHints.oneTimeCode],
                         defaultPinTheme: OtpStyles.pinTheme,
                         focusedPinTheme: OtpStyles.focusedPinTheme,
                         submittedPinTheme: OtpStyles.submittedPinTheme,
