@@ -17,6 +17,8 @@ import '../../screens/basic_detail/basic_details_screen.dart';
 import '../../screens/kyc_detail/kyc_verification_screen.dart';
 import '../../screens/financial_document/financial_document.dart';
 import '../../screens/e_mandate/e_mandate_screen.dart';
+import '../../screens/contact_us/contact_us_screen.dart';
+import '../../screens/grievance/grievance_screen.dart';
 import '../../screens/user_profile/profile_screen.dart';
 import '../../screens/legal/terms_and_condition/terms_and_conditions_screen.dart';
 import '../../screens/legal/privacy_policy/privacy_policy_screen.dart';
@@ -46,6 +48,8 @@ class AppRoutes {
   static const String kycVerification = '/kyc-verification';
   static const String financialDocument = '/financial-document';
   static const String eMandate = '/e-mandate';
+  static const String contactUs = '/contact-us';
+  static const String grievance = '/grievance';
   static const String termsAndConditions = '/terms-and-conditions';
   static const String privacyPolicy = '/privacy-policy';
   static const String splash = '/splash';
@@ -64,7 +68,7 @@ class AppRoutes {
     if (value('Company_Details') == '0') {
       return companyDetails;
     }
-    if (const {
+    const homeStatuses = {
       'Verify',
       'Pending',
       'Processing',
@@ -73,7 +77,9 @@ class AppRoutes {
       'Sanction',
       'Disbursed',
       'Rejected',
-    }.contains(value('Loan_Status'))) {
+    };
+    final loanStatus = value('Loan_Status');
+    if (loanStatus != 'Pending' && homeStatuses.contains(loanStatus)) {
       return home;
     }
     if (value('Basic_Details') == '0') {
@@ -84,6 +90,9 @@ class AppRoutes {
     }
     if (value('LoanDocuments') == '0') {
       return financialDocument;
+    }
+    if (homeStatuses.contains(loanStatus)) {
+      return home;
     }
     return welcome;
   }
@@ -195,6 +204,16 @@ class AppRoutes {
       case eMandate:
         return MaterialPageRoute<void>(
           builder: (_) => const EMandateScreen(),
+          settings: settings,
+        );
+      case contactUs:
+        return MaterialPageRoute<void>(
+          builder: (_) => const ContactUsScreen(),
+          settings: settings,
+        );
+      case grievance:
+        return MaterialPageRoute<void>(
+          builder: (_) => const GrievanceScreen(),
           settings: settings,
         );
       case termsAndConditions:

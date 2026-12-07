@@ -8,13 +8,11 @@ class LoanSelectionSummary extends StatelessWidget {
   const LoanSelectionSummary({
     super.key,
     required this.amount,
-    required this.tenureMonths,
     required this.isLapLoan,
     required this.formatCurrency,
   });
 
   final double amount;
-  final int? tenureMonths;
   final bool isLapLoan;
   final String Function(double) formatCurrency;
 
@@ -52,15 +50,6 @@ class LoanSelectionSummary extends StatelessWidget {
           ),
           SizedBox(height: h(10)),
           _SummaryRow(
-            icon: Icons.calendar_today_outlined,
-            label: 'Repayment Tenure',
-            value: tenureMonths != null
-                ? '$tenureMonths Months'
-                : 'Select tenure',
-            isPlaceholder: tenureMonths == null,
-          ),
-          SizedBox(height: h(10)),
-          _SummaryRow(
             icon: Icons.description_outlined,
             label: 'Loan Type',
             value: isLapLoan ? 'Loan Against Property' : 'Personal Loan',
@@ -77,14 +66,12 @@ class _SummaryRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.isHighlight = false,
-    this.isPlaceholder = false,
   });
 
   final IconData icon;
   final String label;
   final String value;
   final bool isHighlight;
-  final bool isPlaceholder;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +88,6 @@ class _SummaryRow extends StatelessWidget {
           style: LoanCalculatorStyles.summaryRowValue(
             context,
             isHighlight: isHighlight,
-            isPlaceholder: isPlaceholder,
           ),
         ),
       ],

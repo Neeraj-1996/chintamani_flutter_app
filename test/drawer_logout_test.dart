@@ -1,6 +1,7 @@
 import 'package:chintamani/core/routes/app_routes.dart';
 import 'package:chintamani/providers/auth_provider.dart';
 import 'package:chintamani/screens/drawer/app_end_drawer.dart';
+import 'package:chintamani/screens/user_profile/profile_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -19,6 +20,20 @@ void main() {
 
     final scaffoldKey = GlobalKey<ScaffoldState>();
     var logoutCallbackCalled = false;
+    const profile = ProfileData(
+      firstName: 'Test',
+      lastName: 'User',
+      phoneNumber: '1234567890',
+      dateOfBirth: '',
+      officialEmail: '',
+      addressState: '',
+      addressCity: '',
+      localAddress: '',
+      pinCode: '',
+      panNumber: '',
+      aadhaarNumber: '',
+      profilePicture: '',
+    );
     await tester.pumpWidget(
       ChangeNotifierProvider(
         create: (_) => AuthProvider(),
@@ -27,6 +42,7 @@ void main() {
             builder: (context) => Scaffold(
               key: scaffoldKey,
               endDrawer: AppEndDrawer(
+                fetchProfile: () async => profile,
                 onLogout: () async {
                   logoutCallbackCalled = true;
                   await context.read<AuthProvider>().logout();
@@ -50,6 +66,8 @@ void main() {
 
     await tester.tap(find.text('Open drawer'));
     await tester.pumpAndSettle();
+    expect(find.text('Test User'), findsOneWidget);
+    expect(find.text('1234567890'), findsOneWidget);
     await tester.tap(find.text('Logout'));
     await tester.pumpAndSettle();
     expect(find.text('Are you sure you want to logout?'), findsOneWidget);

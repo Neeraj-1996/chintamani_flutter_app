@@ -1,42 +1,33 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../core/routes/app_routes.dart';
+import '../../repositories/user_profile_repository.dart';
+import 'profile_data.dart';
 import 'profile_styles.dart';
 
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key, this.fetchProfile});
 
-  // Dummy user profile data
-  static const String _fullName = 'Rahul Sharma';
-  static const String _customerId = 'CFL-CUST-883920';
-  static const String _primaryMobile = '+91 98765 43210';
-  static const String _alternateMobile = '+91 98111 22334';
-  static const String _email = 'rahul.sharma@gmail.com';
-  static const String _panMasked = 'ABCDE••••F';
-  static const String _aadhaarMasked = '•••• •••• 8912';
-  static const String _kycVerifiedDate = '16 Oct 2024';
-  static const String _dobWithAge = '14 Aug 1991 (33 Yrs)';
-  static const String _gender = 'Male';
-  static const String _fatherName = 'Suresh Sharma';
-  static const String _motherName = 'Sunita Sharma';
-  static const String _maritalStatus = 'Married';
-  static const String _addressLine =
-      'Flat 402, Tower B, Green Meadows, Sector 62';
-  static const String _cityPin = 'Noida, Uttar Pradesh • PIN 201301';
-  static const String _registrationDate = '12 Jan 2023';
-  static const String _assignedBranch = 'Connaught Place, ND';
+  final Future<ProfileData> Function()? fetchProfile;
 
-  void _copyCustomerId(BuildContext context) {
-    Clipboard.setData(const ClipboardData(text: _customerId));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Customer ID $_customerId copied'),
-        backgroundColor: AppColors.blueChinta,
-      ),
-    );
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late Future<ProfileData> _profileFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _profileFuture = _fetchProfile();
+  }
+
+  Future<ProfileData> _fetchProfile() {
+    return widget.fetchProfile?.call() ??
+        UserProfileRepository().fetchUserProfile();
   }
 
   @override
@@ -44,30 +35,64 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.screenBackground,
       appBar: _buildAppBar(context),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppDimensions.width(context, 16),
-          vertical: AppDimensions.height(context, 14),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildUserIdentityHeaderCard(context),
-            SizedBox(height: AppDimensions.height(context, 16)),
-            _buildKycVerificationCard(context),
-            SizedBox(height: AppDimensions.height(context, 16)),
-            _buildPersonalDetailsCard(context),
-            SizedBox(height: AppDimensions.height(context, 16)),
-            _buildContactAndAddressCard(context),
-            SizedBox(height: AppDimensions.height(context, 16)),
-            _buildAccountDetailsCard(context),
-            SizedBox(height: AppDimensions.height(context, 16)),
-            _buildSecurityAndPreferencesCard(context),
-            SizedBox(height: AppDimensions.height(context, 16)),
-            // _buildFooterInfo(context),
-            // SizedBox(height: AppDimensions.height(context, 24)),
-          ],
-        ),
+      body: FutureBuilder<ProfileData>(
+        future: _profileFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.blueChinta),
+            );
+          }
+
+          if (snapshot.hasError || !snapshot.hasData) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Unable to load profile'),
+                  if (snapshot.error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      snapshot.error.toString(),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        _profileFuture = _fetchProfile();
+                      });
+                    },
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final profile = snapshot.requireData;
+          return SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: AppDimensions.width(context, 16),
+              vertical: AppDimensions.height(context, 14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildUserIdentityHeaderCard(context, profile),
+                SizedBox(height: AppDimensions.height(context, 16)),
+                _buildKycVerificationCard(context, profile),
+                SizedBox(height: AppDimensions.height(context, 16)),
+                _buildPersonalDetailsCard(context, profile),
+                SizedBox(height: AppDimensions.height(context, 16)),
+                _buildContactAndAddressCard(context, profile),
+                SizedBox(height: AppDimensions.height(context, 16)),
+                _buildSecurityAndPreferencesCard(context),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -123,78 +148,47 @@ class ProfileScreen extends StatelessWidget {
   }
 
   // ==================== TOP PROFILE HERO CARD ====================
-  Widget _buildUserIdentityHeaderCard(BuildContext context) {
+  Widget _buildUserIdentityHeaderCard(
+    BuildContext context,
+    ProfileData profile,
+  ) {
     return Container(
       padding: EdgeInsets.all(AppDimensions.width(context, 18)),
       decoration: ProfileStyles.cardDecoration(context),
       child: Column(
         children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: AppDimensions.width(context, 74),
-                height: AppDimensions.width(context, 74),
-                decoration: BoxDecoration(
-                  color: AppColors.badgeBackground,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.illustrationBackground,
-                    width: 3,
-                  ),
-                ),
-                child: Icon(
-                  Icons.person,
-                  size: AppDimensions.width(context, 40),
-                  color: AppColors.blueChinta,
-                ),
+          Container(
+            width: AppDimensions.width(context, 74),
+            height: AppDimensions.width(context, 74),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: AppColors.badgeBackground,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.illustrationBackground,
+                width: 3,
               ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  width: AppDimensions.width(context, 22),
-                  height: AppDimensions.width(context, 22),
-                  decoration: BoxDecoration(
+            ),
+            child: profile.profilePicture.isEmpty
+                ? Icon(
+                    Icons.person,
+                    size: AppDimensions.width(context, 40),
                     color: AppColors.blueChinta,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.white, width: 2),
+                  )
+                : Image.network(
+                    profile.profilePicture,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Icon(
+                      Icons.person,
+                      size: AppDimensions.width(context, 40),
+                      color: AppColors.blueChinta,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.check,
-                    size: AppDimensions.width(context, 12),
-                    color: AppColors.white,
-                  ),
-                ),
-              ),
-            ],
           ),
           SizedBox(height: AppDimensions.height(context, 12)),
-          Text(_fullName, style: ProfileStyles.profileName(context)),
-          SizedBox(height: AppDimensions.height(context, 4)),
-
-          // Customer ID + Copy Icon
-          GestureDetector(
-            onTap: () => _copyCustomerId(context),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Customer ID: ',
-                  style: ProfileStyles.customerIdLabel(context),
-                ),
-                Text(
-                  _customerId,
-                  style: ProfileStyles.customerIdValue(context),
-                ),
-                SizedBox(width: AppDimensions.width(context, 5)),
-                Icon(
-                  Icons.copy_rounded,
-                  size: AppDimensions.width(context, 13),
-                  color: AppColors.secondaryText,
-                ),
-              ],
-            ),
+          Text(
+            profile.fullName.isEmpty ? 'Profile' : profile.fullName,
+            style: ProfileStyles.profileName(context),
           ),
           SizedBox(height: AppDimensions.height(context, 12)),
 
@@ -215,7 +209,9 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 SizedBox(width: AppDimensions.width(context, 6)),
                 Text(
-                  _primaryMobile,
+                  profile.phoneNumber.isEmpty
+                      ? 'Not provided'
+                      : profile.phoneNumber,
                   style: ProfileStyles.contactChipText(context),
                 ),
               ],
@@ -237,7 +233,12 @@ class ProfileScreen extends StatelessWidget {
                   color: AppColors.blueChinta,
                 ),
                 SizedBox(width: AppDimensions.width(context, 6)),
-                Text(_email, style: ProfileStyles.contactChipText(context)),
+                Text(
+                  profile.officialEmail.isEmpty
+                      ? 'Not provided'
+                      : profile.officialEmail,
+                  style: ProfileStyles.contactChipText(context),
+                ),
               ],
             ),
           ),
@@ -246,126 +247,39 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  // ==================== KYC & VERIFICATION CARD ====================
-  Widget _buildKycVerificationCard(BuildContext context) {
+  // ==================== IDENTITY DOCUMENTS CARD ====================
+  Widget _buildKycVerificationCard(BuildContext context, ProfileData profile) {
     return Container(
       padding: EdgeInsets.all(AppDimensions.width(context, 16)),
       decoration: ProfileStyles.cardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: AppDimensions.width(context, 36),
-                height: AppDimensions.width(context, 36),
-                decoration: ProfileStyles.sectionIconDecoration(context),
-                child: Icon(
-                  Icons.verified_user_outlined,
-                  size: AppDimensions.width(context, 19),
-                  color: AppColors.blueChinta,
-                ),
-              ),
-              SizedBox(width: AppDimensions.width(context, 10)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'KYC & Verification',
-                      style: ProfileStyles.sectionTitle(context),
-                    ),
-                    Text(
-                      'RBI Regulated NBFC Direct Match',
-                      style: ProfileStyles.sectionSubtitle(context),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppDimensions.width(context, 9),
-                  vertical: AppDimensions.height(context, 4),
-                ),
-                decoration: ProfileStyles.softPillDecoration(context),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppColors.blueChinta,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    SizedBox(width: AppDimensions.width(context, 5)),
-                    Text(
-                      'FULLY\nVERIFIED',
-                      style: ProfileStyles.statusChipText(context),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          _buildSectionHeader(
+            context,
+            icon: Icons.badge_outlined,
+            title: 'Identity Documents',
           ),
           SizedBox(height: AppDimensions.height(context, 14)),
-
-          // PAN Card Tile
-          _buildVerifiedDocTile(
+          _buildDocumentTile(
             context,
             icon: Icons.credit_card_outlined,
             label: 'PAN CARD',
-            maskedNumber: _panMasked,
+            maskedNumber: profile.maskedPanNumber,
           ),
           SizedBox(height: AppDimensions.height(context, 10)),
-
-          // Aadhaar Card Tile
-          _buildVerifiedDocTile(
+          _buildDocumentTile(
             context,
             icon: Icons.badge_outlined,
             label: 'AADHAAR CARD',
-            maskedNumber: _aadhaarMasked,
-          ),
-          SizedBox(height: AppDimensions.height(context, 12)),
-
-          // e-KYC UIDAI Banner
-          Container(
-            padding: EdgeInsets.all(AppDimensions.width(context, 12)),
-            decoration: ProfileStyles.uidaiBannerDecoration(context),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.account_balance_outlined,
-                  size: AppDimensions.width(context, 18),
-                  color: AppColors.blueChinta,
-                ),
-                SizedBox(width: AppDimensions.width(context, 10)),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'e-KYC (UIDAI) • Verified on $_kycVerifiedDate',
-                        style: ProfileStyles.uidaiTitleText(context),
-                      ),
-                      SizedBox(height: AppDimensions.height(context, 2)),
-                      Text(
-                        'DigiLocker Certified',
-                        style: ProfileStyles.sectionSubtitle(context),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            maskedNumber: profile.maskedAadhaarNumber,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildVerifiedDocTile(
+  Widget _buildDocumentTile(
     BuildContext context, {
     required IconData icon,
     required String label,
@@ -403,32 +317,13 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppDimensions.width(context, 9),
-              vertical: AppDimensions.height(context, 4),
-            ),
-            decoration: ProfileStyles.verifiedBadgeDecoration(context),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.check_circle_outline,
-                  size: AppDimensions.width(context, 13),
-                  color: AppColors.blueChinta,
-                ),
-                SizedBox(width: AppDimensions.width(context, 4)),
-                Text('Verified', style: ProfileStyles.statusChipText(context)),
-              ],
-            ),
-          ),
         ],
       ),
     );
   }
 
   // ==================== PERSONAL DETAILS CARD ====================
-  Widget _buildPersonalDetailsCard(BuildContext context) {
+  Widget _buildPersonalDetailsCard(BuildContext context, ProfileData profile) {
     return Container(
       padding: EdgeInsets.all(AppDimensions.width(context, 16)),
       decoration: ProfileStyles.cardDecoration(context),
@@ -444,25 +339,13 @@ class ProfileScreen extends StatelessWidget {
           _buildTwoColumnFieldRow(
             context,
             leftLabel: 'FULL LEGAL NAME',
-            leftValue: _fullName,
+            leftValue: profile.fullName.isEmpty
+                ? 'Not provided'
+                : profile.fullName,
             rightLabel: 'DATE OF BIRTH',
-            rightValue: _dobWithAge,
-          ),
-          SizedBox(height: AppDimensions.height(context, 14)),
-          _buildTwoColumnFieldRow(
-            context,
-            leftLabel: 'GENDER',
-            leftValue: _gender,
-            rightLabel: 'FATHER\'S NAME',
-            rightValue: _fatherName,
-          ),
-          SizedBox(height: AppDimensions.height(context, 14)),
-          _buildTwoColumnFieldRow(
-            context,
-            leftLabel: 'MOTHER\'S NAME',
-            leftValue: _motherName,
-            rightLabel: 'MARITAL STATUS',
-            rightValue: _maritalStatus,
+            rightValue: profile.dateOfBirth.isEmpty
+                ? 'Not provided'
+                : profile.dateOfBirth,
           ),
         ],
       ),
@@ -470,7 +353,10 @@ class ProfileScreen extends StatelessWidget {
   }
 
   // ==================== CONTACT & ADDRESS CARD ====================
-  Widget _buildContactAndAddressCard(BuildContext context) {
+  Widget _buildContactAndAddressCard(
+    BuildContext context,
+    ProfileData profile,
+  ) {
     return Container(
       padding: EdgeInsets.all(AppDimensions.width(context, 16)),
       decoration: ProfileStyles.cardDecoration(context),
@@ -484,36 +370,19 @@ class ProfileScreen extends StatelessWidget {
           ),
           SizedBox(height: AppDimensions.height(context, 14)),
 
-          // Primary Mobile
           _buildContactInfoBox(
             context,
             icon: Icons.smartphone_outlined,
             label: 'PRIMARY MOBILE',
-            value: _primaryMobile,
-            badgeText: 'Primary Verified',
-            showCheckIcon: true,
+            value: profile.phoneNumber,
           ),
           SizedBox(height: AppDimensions.height(context, 10)),
 
-          // Alternate Contact
-          _buildContactInfoBox(
-            context,
-            icon: Icons.phone_outlined,
-            label: 'ALTERNATE CONTACT',
-            value: _alternateMobile,
-            badgeText: 'Secondary',
-            showCheckIcon: false,
-          ),
-          SizedBox(height: AppDimensions.height(context, 10)),
-
-          // Official Email
           _buildContactInfoBox(
             context,
             icon: Icons.mail_outline,
             label: 'OFFICIAL EMAIL',
-            value: _email,
-            badgeText: 'Verified',
-            showCheckIcon: true,
+            value: profile.officialEmail,
           ),
           SizedBox(height: AppDimensions.height(context, 10)),
 
@@ -540,14 +409,18 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       SizedBox(height: AppDimensions.height(context, 4)),
                       Text(
-                        _addressLine,
+                        profile.localAddress.isEmpty
+                            ? 'Not provided'
+                            : profile.localAddress,
                         style: ProfileStyles.fieldValue(context),
                       ),
-                      SizedBox(height: AppDimensions.height(context, 3)),
-                      Text(
-                        _cityPin,
-                        style: ProfileStyles.fieldSubValue(context),
-                      ),
+                      if (profile.cityStatePin.isNotEmpty) ...[
+                        SizedBox(height: AppDimensions.height(context, 3)),
+                        Text(
+                          profile.cityStatePin,
+                          style: ProfileStyles.fieldSubValue(context),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -564,8 +437,6 @@ class ProfileScreen extends StatelessWidget {
     required IconData icon,
     required String label,
     required String value,
-    required String badgeText,
-    required bool showCheckIcon,
   }) {
     return Container(
       padding: EdgeInsets.all(AppDimensions.width(context, 12)),
@@ -585,179 +456,12 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 Text(label, style: ProfileStyles.fieldEyebrow(context)),
                 SizedBox(height: AppDimensions.height(context, 3)),
-                Text(value, style: ProfileStyles.fieldValue(context)),
-                SizedBox(height: AppDimensions.height(context, 6)),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppDimensions.width(context, 9),
-                    vertical: AppDimensions.height(context, 3),
-                  ),
-                  decoration: ProfileStyles.verifiedBadgeDecoration(context),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (showCheckIcon) ...[
-                        Icon(
-                          Icons.check_circle_outline,
-                          size: AppDimensions.width(context, 12),
-                          color: AppColors.blueChinta,
-                        ),
-                        SizedBox(width: AppDimensions.width(context, 4)),
-                      ],
-                      Text(
-                        badgeText,
-                        style: ProfileStyles.statusChipText(context),
-                      ),
-                    ],
-                  ),
+                Text(
+                  value.isEmpty ? 'Not provided' : value,
+                  style: ProfileStyles.fieldValue(context),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==================== ACCOUNT DETAILS CARD ====================
-  Widget _buildAccountDetailsCard(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(AppDimensions.width(context, 16)),
-      decoration: ProfileStyles.cardDecoration(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: AppDimensions.width(context, 34),
-                height: AppDimensions.width(context, 34),
-                decoration: ProfileStyles.sectionIconDecoration(context),
-                child: Icon(
-                  Icons.account_box_outlined,
-                  size: AppDimensions.width(context, 18),
-                  color: AppColors.blueChinta,
-                ),
-              ),
-              SizedBox(width: AppDimensions.width(context, 10)),
-              Text(
-                'Account Details',
-                style: ProfileStyles.sectionTitle(context),
-              ),
-            ],
-          ),
-          SizedBox(height: AppDimensions.height(context, 14)),
-
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: EdgeInsets.all(AppDimensions.width(context, 12)),
-                  decoration: ProfileStyles.innerTileDecoration(context),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ACCOUNT IDENTIFIER',
-                        style: ProfileStyles.fieldEyebrow(context),
-                      ),
-                      SizedBox(height: AppDimensions.height(context, 4)),
-                      Text(
-                        _customerId,
-                        style: ProfileStyles.fieldValue(
-                          context,
-                          isAccent: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(width: AppDimensions.width(context, 10)),
-              Expanded(
-                child: Container(
-                  padding: EdgeInsets.all(AppDimensions.width(context, 12)),
-                  decoration: ProfileStyles.innerTileDecoration(context),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'CUSTOMER STATUS',
-                        style: ProfileStyles.fieldEyebrow(context),
-                      ),
-                      SizedBox(height: AppDimensions.height(context, 6)),
-                      Row(
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: const BoxDecoration(
-                              color: AppColors.blueChinta,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          SizedBox(width: AppDimensions.width(context, 6)),
-                          Text(
-                            'Active',
-                            style: ProfileStyles.fieldValue(
-                              context,
-                              isAccent: true,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: AppDimensions.height(context, 10)),
-
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: EdgeInsets.all(AppDimensions.width(context, 12)),
-                  decoration: ProfileStyles.innerTileDecoration(context),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'REGISTRATION DATE',
-                        style: ProfileStyles.fieldEyebrow(context),
-                      ),
-                      SizedBox(height: AppDimensions.height(context, 4)),
-                      Text(
-                        _registrationDate,
-                        style: ProfileStyles.fieldValue(context),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(width: AppDimensions.width(context, 10)),
-              Expanded(
-                child: Container(
-                  padding: EdgeInsets.all(AppDimensions.width(context, 12)),
-                  decoration: ProfileStyles.innerTileDecoration(context),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ASSIGNED BRANCH',
-                        style: ProfileStyles.fieldEyebrow(context),
-                      ),
-                      SizedBox(height: AppDimensions.height(context, 4)),
-                      Text(
-                        _assignedBranch,
-                        style: ProfileStyles.fieldValue(context),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
           ),
         ],
       ),

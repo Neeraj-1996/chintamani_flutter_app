@@ -5,27 +5,54 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../core/network/api_client.dart';
 import '../../core/routes/app_routes.dart';
+import '../../repositories/user_profile_repository.dart';
+import '../user_profile/profile_data.dart';
 import 'app_end_drawer_styles.dart';
 
-class AppEndDrawer extends StatelessWidget {
+class AppEndDrawer extends StatefulWidget {
   const AppEndDrawer({
     super.key,
     this.activeRoute = AppRoutes.home,
-    this.userName = 'Rahul Sharma',
-    this.userPhone = '+91  98765  43210',
-    this.profileCompletionText = 'Profile: 100% Verified',
+    this.userName,
+    this.userPhone,
+    this.profileCompletionText,
     this.activeLoansCount = 1,
     this.appVersion = 'v1.0.0',
+    this.fetchProfile,
     this.onLogout,
   });
 
   final String activeRoute;
-  final String userName;
-  final String userPhone;
-  final String profileCompletionText;
+  final String? userName;
+  final String? userPhone;
+  final String? profileCompletionText;
   final int activeLoansCount;
   final String appVersion;
+  final Future<ProfileData> Function()? fetchProfile;
   final Future<void> Function()? onLogout;
+
+  @override
+  State<AppEndDrawer> createState() => _AppEndDrawerState();
+}
+
+class _AppEndDrawerState extends State<AppEndDrawer> {
+  late final Future<ProfileData> _profileFuture;
+
+  String get activeRoute => widget.activeRoute;
+  String? get userName => widget.userName;
+  String? get userPhone => widget.userPhone;
+  String? get profileCompletionText => widget.profileCompletionText;
+  int get activeLoansCount => widget.activeLoansCount;
+  String get appVersion => widget.appVersion;
+  Future<void> Function()? get onLogout => widget.onLogout;
+
+  @override
+  void initState() {
+    super.initState();
+    _profileFuture =
+        widget.fetchProfile?.call() ??
+        UserProfileRepository().fetchUserProfile();
+  }
 
   void _navigateTo(BuildContext context, String routeName) {
     Navigator.of(context).pop(); // Close the drawer first
@@ -143,22 +170,16 @@ class AppEndDrawer extends StatelessWidget {
                     context,
                     icon: Icons.support_agent_outlined,
                     title: 'Contact Us',
-                    isActive: false,
+                    isActive: activeRoute == AppRoutes.contactUs,
                     trailingBadge: _buildSoftPill(context, '24/7 RM'),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      // Navigate to Contact Us screen
-                    },
+                    onTap: () => _navigateTo(context, AppRoutes.contactUs),
                   ),
                   _buildNavItem(
                     context,
                     icon: Icons.chat_bubble_outline,
                     title: 'Grievance Redressal',
-                    isActive: false,
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      // Navigate to Grievance Redressal screen
-                    },
+                    isActive: activeRoute == AppRoutes.grievance,
+                    onTap: () => _navigateTo(context, AppRoutes.grievance),
                   ),
 
                   SizedBox(height: AppDimensions.height(context, 16)),
@@ -220,6 +241,24 @@ class AppEndDrawer extends StatelessWidget {
 
   // ==================== BLUE HEADER ====================
   Widget _buildTopHeader(BuildContext context) {
+    return FutureBuilder<ProfileData>(
+      future: _profileFuture,
+      builder: (context, snapshot) => _buildTopHeaderContent(
+        context,
+        profile: snapshot.data,
+        isLoading: snapshot.connectionState == ConnectionState.waiting,
+      ),
+    );
+  }
+
+  Widget _buildTopHeaderContent(
+    BuildContext context, {
+    required ProfileData? profile,
+    required bool isLoading,
+  }) {
+    final name = userName ?? profile?.fullName;
+    final phone = userPhone ?? profile?.phoneNumber;
+
     return Container(
       decoration: AppEndDrawerStyles.headerGradientDecoration(),
       child: Stack(
@@ -288,51 +327,34 @@ class AppEndDrawer extends StatelessWidget {
                   ),
                   SizedBox(height: AppDimensions.height(context, 18)),
 
-                  // User Profile Row
+                  // User profile
                   Row(
                     children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            width: AppDimensions.width(context, 54),
-                            height: AppDimensions.width(context, 54),
-                            decoration: BoxDecoration(
-                              color: AppColors.badgeBackground,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.white,
-                                width: 2,
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.person,
-                              color: AppColors.blueChinta,
-                              size: AppDimensions.width(context, 30),
-                            ),
-                          ),
-                          Positioned(
-                            right: -1,
-                            bottom: -1,
-                            child: Container(
-                              width: AppDimensions.width(context, 18),
-                              height: AppDimensions.width(context, 18),
-                              decoration: BoxDecoration(
+                      Container(
+                        width: AppDimensions.width(context, 54),
+                        height: AppDimensions.width(context, 54),
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: AppColors.badgeBackground,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.white, width: 2),
+                        ),
+                        child: profile?.profilePicture.isNotEmpty == true
+                            ? Image.network(
+                                profile!.profilePicture,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Icon(
+                                      Icons.person,
+                                      color: AppColors.blueChinta,
+                                      size: AppDimensions.width(context, 30),
+                                    ),
+                              )
+                            : Icon(
+                                Icons.person,
                                 color: AppColors.blueChinta,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.white,
-                                  width: 1.5,
-                                ),
+                                size: AppDimensions.width(context, 30),
                               ),
-                              child: Icon(
-                                Icons.check,
-                                color: AppColors.white,
-                                size: AppDimensions.width(context, 11),
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                       SizedBox(width: AppDimensions.width(context, 14)),
                       Expanded(
@@ -344,17 +366,38 @@ class AppEndDrawer extends StatelessWidget {
                               style: AppEndDrawerStyles.greetingText(context),
                             ),
                             SizedBox(height: AppDimensions.height(context, 2)),
-                            Text(
-                              userName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppEndDrawerStyles.userNameText(context),
-                            ),
-                            SizedBox(height: AppDimensions.height(context, 2)),
-                            Text(
-                              userPhone,
-                              style: AppEndDrawerStyles.userPhoneText(context),
-                            ),
+                            if (name?.isNotEmpty == true)
+                              Text(
+                                name!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppEndDrawerStyles.userNameText(context),
+                              )
+                            else if (isLoading)
+                              SizedBox(
+                                width: AppDimensions.width(context, 18),
+                                height: AppDimensions.width(context, 18),
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.white,
+                                ),
+                              )
+                            else
+                              Text(
+                                'Profile unavailable',
+                                style: AppEndDrawerStyles.userNameText(context),
+                              ),
+                            if (phone?.isNotEmpty == true) ...[
+                              SizedBox(
+                                height: AppDimensions.height(context, 2),
+                              ),
+                              Text(
+                                phone!,
+                                style: AppEndDrawerStyles.userPhoneText(
+                                  context,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -367,29 +410,31 @@ class AppEndDrawer extends StatelessWidget {
                   ),
                   SizedBox(height: AppDimensions.height(context, 12)),
 
-                  // Profile Verification Status + View Profile Pill
+                  // View profile pill
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: AppDimensions.width(context, 7),
-                            height: AppDimensions.width(context, 7),
-                            decoration: const BoxDecoration(
-                              color: AppColors.badgeBackground,
-                              shape: BoxShape.circle,
+                      if (profileCompletionText != null)
+                        Row(
+                          children: [
+                            Container(
+                              width: AppDimensions.width(context, 7),
+                              height: AppDimensions.width(context, 7),
+                              decoration: const BoxDecoration(
+                                color: AppColors.badgeBackground,
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                          ),
-                          SizedBox(width: AppDimensions.width(context, 7)),
-                          Text(
-                            profileCompletionText,
-                            style: AppEndDrawerStyles.profileStatusText(
-                              context,
+                            SizedBox(width: AppDimensions.width(context, 7)),
+                            Text(
+                              profileCompletionText!,
+                              style: AppEndDrawerStyles.profileStatusText(
+                                context,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
+                      if (profileCompletionText == null) const Spacer(),
                       GestureDetector(
                         onTap: () => _navigateTo(context, AppRoutes.profile),
                         child: Container(

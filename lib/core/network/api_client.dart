@@ -35,16 +35,20 @@ class ApiClient {
         onTokensUpdated: (newAccess, newRefresh) async {
           _inMemoryAccessToken = newAccess;
           _inMemoryRefreshToken = newRefresh;
+          _sessionExpiredHandled = false;
           final preferences = await SharedPreferences.getInstance();
           await preferences.setString('accessToken', newAccess);
           await preferences.setString('refreshToken', newRefresh);
         },
         onSessionExpired: () async {
+          if (_sessionExpiredHandled) return;
+          _sessionExpiredHandled = true;
           _inMemoryAccessToken = null;
           _inMemoryRefreshToken = null;
           final preferences = await SharedPreferences.getInstance();
           await preferences.remove('accessToken');
           await preferences.remove('refreshToken');
+          await _onSessionExpired?.call();
         },
       ),
     );
@@ -55,9 +59,16 @@ class ApiClient {
 
   String? _inMemoryAccessToken;
   String? _inMemoryRefreshToken;
+  Future<void> Function()? _onSessionExpired;
+  bool _sessionExpiredHandled = false;
 
   void setTokens({required String accessToken, required String refreshToken}) {
     _inMemoryAccessToken = accessToken;
     _inMemoryRefreshToken = refreshToken;
+    if (accessToken.isNotEmpty) _sessionExpiredHandled = false;
+  }
+
+  void setSessionExpiredHandler(Future<void> Function()? handler) {
+    _onSessionExpired = handler;
   }
 }

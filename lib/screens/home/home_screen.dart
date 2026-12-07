@@ -10,6 +10,7 @@ import '../drawer/app_end_drawer.dart';
 
 // Dashboard models
 import 'home_dashboard_data.dart';
+import '../user_profile/profile_data.dart';
 
 // Dashboard widgets
 import 'widgets/hero_loan_card.dart';
@@ -25,14 +26,16 @@ import 'widgets/custom_bottom_nav_bar.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
-    this.fetchDashboardFuture,
+    this.fetchDashboard,
+    this.fetchProfile,
     this.onUploadDocuments,
     this.onTalkToRm,
     this.onNotificationsTap,
     this.onProfileTap,
   });
 
-  final Future<HomeDashboardData>? fetchDashboardFuture;
+  final Future<HomeDashboardData> Function()? fetchDashboard;
+  final Future<ProfileData> Function()? fetchProfile;
   final VoidCallback? onUploadDocuments;
   final VoidCallback? onTalkToRm;
   final VoidCallback? onNotificationsTap;
@@ -51,8 +54,28 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
 
-    _dashboardFuture =
-        widget.fetchDashboardFuture ?? LoanRepository().fetchDashboardData();
+    _dashboardFuture = _fetchDashboard();
+  }
+
+  Future<HomeDashboardData> _fetchDashboard() {
+    return widget.fetchDashboard?.call() ??
+        LoanRepository().fetchDashboardData();
+  }
+
+  Future<void> _refreshDashboard() async {
+    final future = _fetchDashboard();
+    setState(() {
+      _dashboardFuture = future;
+    });
+
+    try {
+      await future;
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to refresh dashboard')),
+      );
+    }
   }
 
   void _copyRefId(String refId) {
@@ -79,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // App Bar
       appBar: _buildAppBar(context, w),
       endDrawer: AppEndDrawer(
+        fetchProfile: widget.fetchProfile,
         onLogout: () => context.read<AuthProvider>().logout(),
       ),
 
@@ -86,7 +110,8 @@ class _HomeScreenState extends State<HomeScreen> {
       body: FutureBuilder<HomeDashboardData>(
         future: _dashboardFuture,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
             return const Center(
               child: CircularProgressIndicator(color: AppColors.blueChinta),
             );
@@ -104,9 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ElevatedButton(
                     onPressed: () {
                       setState(() {
-                        _dashboardFuture =
-                            widget.fetchDashboardFuture ??
-                            LoanRepository().fetchDashboardData();
+                        _dashboardFuture = _fetchDashboard();
                       });
                     },
                     child: const Text('Retry'),
@@ -117,63 +140,53 @@ class _HomeScreenState extends State<HomeScreen> {
           }
 
           final data = snapshot.data ?? HomeDashboardData.mockFallback();
+          final status = data.statusLabel.trim().toLowerCase();
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: w(16), vertical: h(12)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. Hero Gradient Loan Card
-                // HeroLoanCard(
-                //   data: data,
-                //   onCopyReference: () {
-                //     _copyRefId(data.referenceId);
-                //   },
-                // ),
-
-                HeroLoanCard(
-                  data: data,
-                  onCopyReference: () {
-                    _copyRefId(data.referenceId);
-                  },
-                  onLoanDetailsTap: () {
-                    Navigator.pushNamed(
-                      context,
-                      '/loan-details',
-                      arguments: data,
-                    );
-                  },
-                ),
-
-                SizedBox(height: h(16)),
-
-                // 2. Loan Journey Progress Card
-                LoanJourneyCard(data: data),
-
-                if (data.statusLabel.trim().toLowerCase() != 'disbursed') ...[
-                  SizedBox(height: h(16)),
-
-                  // 3. Milestones Timeline Card
-                  MilestonesCard(data: data),
-
-                  SizedBox(height: h(16)),
-                ],
-
-                if (data.currentStep < 5) ...[
-                  // 4. Documents Required Card
-                  DocumentsRequiredCard(
+          return RefreshIndicator(
+            onRefresh: _refreshDashboard,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.symmetric(horizontal: w(16), vertical: h(12)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  HeroLoanCard(
                     data: data,
-                    onUploadDocuments: widget.onUploadDocuments,
+                    onCopyReference: () {
+                      _copyRefId(data.referenceId);
+                    },
+                    onLoanDetailsTap: () {
+                      Navigator.pushNamed(
+                        context,
+                        '/loan-details',
+                        arguments: data,
+                      );
+                    },
                   ),
 
                   SizedBox(height: h(16)),
+
+                  LoanJourneyCard(data: data),
+
+                  if (status != 'disbursed' && status != 'rejected') ...[
+                    SizedBox(height: h(16)),
+                    MilestonesCard(data: data),
+                    SizedBox(height: h(16)),
+                  ],
+
+                  if (status != 'rejected' && data.currentStep < 5) ...[
+                    DocumentsRequiredCard(
+                      data: data,
+                      onUploadDocuments: widget.onUploadDocuments,
+                    ),
+                    SizedBox(height: h(16)),
+                  ],
+
+                  NeedHelpCard(onTalkToRm: widget.onTalkToRm),
+
+                  SizedBox(height: h(20)),
                 ],
-
-                // 5. Need Help Card
-                NeedHelpCard(data: data, onTalkToRm: widget.onTalkToRm),
-
-                SizedBox(height: h(20)),
-              ],
+              ),
             ),
           );
         },

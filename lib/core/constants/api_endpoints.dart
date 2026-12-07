@@ -13,6 +13,7 @@ class ApiEndpoints {
   static const String refreshToken = 'refreshToken';
   static const String loanStatus = 'LoanStatus';
   static const String loanStatusHome = 'homeStatus';
+  static const String getUserProfile = 'getUserProfile';
 
   static const String submitLoanApplication = 'submitLoanApplication';
   static const String reviewReasons = 'getReason';

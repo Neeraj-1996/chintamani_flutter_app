@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
+import '../../core/helper/phone_dialer.dart';
 import 'e_mandate_styles.dart';
 
 class EMandateScreen extends StatefulWidget {
@@ -837,26 +838,34 @@ class _EMandateScreenState extends State<EMandateScreen> {
           SizedBox(height: AppDimensions.height(context, 8)),
 
           // Toll-Free Number Row
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(
-              vertical: AppDimensions.height(context, 11),
+          InkWell(
+            onTap: () async {
+              await dialPhoneNumber(context, supportPhoneNumber);
+            },
+            borderRadius: BorderRadius.circular(
+              AppDimensions.width(context, 12),
             ),
-            decoration: EMandateStyles.helpActionPillDecoration(context),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.phone_in_talk_outlined,
-                  size: AppDimensions.width(context, 16),
-                  color: AppColors.blueChinta,
-                ),
-                SizedBox(width: AppDimensions.width(context, 8)),
-                Text(
-                  '1800-419-7755',
-                  style: EMandateStyles.helpActionText(context),
-                ),
-              ],
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(
+                vertical: AppDimensions.height(context, 11),
+              ),
+              decoration: EMandateStyles.helpActionPillDecoration(context),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.phone_in_talk_outlined,
+                    size: AppDimensions.width(context, 16),
+                    color: AppColors.blueChinta,
+                  ),
+                  SizedBox(width: AppDimensions.width(context, 8)),
+                  Text(
+                    supportPhoneNumber,
+                    style: EMandateStyles.helpActionText(context),
+                  ),
+                ],
+              ),
             ),
           ),
           SizedBox(height: AppDimensions.height(context, 14)),

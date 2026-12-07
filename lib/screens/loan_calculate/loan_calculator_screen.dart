@@ -11,7 +11,6 @@ import 'widgets/loan_calculator_app_bar.dart';
 import 'widgets/loan_calculator_header.dart';
 import 'widgets/loan_calculator_submit_section.dart';
 import 'widgets/loan_selection_summary.dart';
-import 'widgets/loan_tenure_section.dart';
 import 'loan_calculator_styles.dart';
 
 class LoanCalculatorScreen extends StatefulWidget {
@@ -31,13 +30,13 @@ class LoanCalculatorScreen extends StatefulWidget {
 class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
   static const double _minAmount = 50000;
   static const double _stepAmount = 25000;
+  static const int _tenureMonths = 12;
 
   final LoanRepository _loanRepository = LoanRepository();
   final List<double> _quickAmounts = [50000, 100000, 250000];
 
   late bool _isLapLoan;
   double _selectedAmount = _minAmount;
-  int? _selectedTenureMonths;
   bool _isSubmitting = false;
   bool _isDraggingArc = false;
 
@@ -71,13 +70,10 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
   }
 
   Future<void> _submitApplication() async {
-    final tenure = _selectedTenureMonths;
-
     debugPrint('========== SUBMIT APPLICATION START ==========');
 
-    if (tenure == null || _isSubmitting) {
+    if (_isSubmitting) {
       debugPrint('❌ Submission cancelled');
-      debugPrint('Selected Tenure: $tenure');
       debugPrint('Is Submitting: $_isSubmitting');
       return;
     }
@@ -105,7 +101,7 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
         'company_address_city': companyData['companyCity'] ?? '',
         'company_pin_code': companyData['companyPinCode'] ?? '',
         'loan_amount': _selectedAmount.round(),
-        'tenure': tenure,
+        'tenure': _tenureMonths,
       };
 
       debugPrint('========== API REQUEST DATA ==========');
@@ -206,21 +202,14 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
                         setState(() => _isDraggingArc = isDragging);
                       },
                     ),
-                    LoanTenureSection(
-                      selectedMonths: _selectedTenureMonths,
-                      onSelected: (months) {
-                        setState(() => _selectedTenureMonths = months);
-                      },
-                    ),
                     LoanSelectionSummary(
                       amount: _selectedAmount,
-                      tenureMonths: _selectedTenureMonths,
                       isLapLoan: _isLapLoan,
                       formatCurrency: _formatIndianCurrency,
                     ),
                     SizedBox(height: h(20)),
                     LoanCalculatorSubmitSection(
-                      isEnabled: _selectedTenureMonths != null,
+                      isEnabled: true,
                       isLoading: _isSubmitting,
                       onSubmit: _submitApplication,
                     ),

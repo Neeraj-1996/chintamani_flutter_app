@@ -72,6 +72,20 @@ void main() {
       );
     });
 
+    test('routes pending applications to the next incomplete step', () {
+      expect(
+        AppRoutes.destinationForLoanStatus({
+          'Personal_Details': '1',
+          'Company_Details': '1',
+          'Loan_Status': 'Pending',
+          'Basic_Details': '1',
+          'kycDocuments': '0',
+          'LoanDocuments': '0',
+        }),
+        AppRoutes.kycVerification,
+      );
+    });
+
     test('uses the welcome route when status is absent or complete', () {
       expect(AppRoutes.destinationForLoanStatus(null), AppRoutes.welcome);
       expect(

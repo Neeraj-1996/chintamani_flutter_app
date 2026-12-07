@@ -2,18 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/helper/phone_dialer.dart';
 import '../home_styles.dart';
-import '../home_dashboard_data.dart';
 
 // import '../home_screen.dart';
 
 // import '../home_dashboard_data.dart';
 
 class NeedHelpCard extends StatelessWidget {
-  final HomeDashboardData data;
   final VoidCallback? onTalkToRm;
 
-  const NeedHelpCard({super.key, required this.data, this.onTalkToRm});
+  const NeedHelpCard({super.key, this.onTalkToRm});
 
   @override
   Widget build(BuildContext context) {
@@ -48,16 +47,13 @@ class NeedHelpCard extends StatelessWidget {
                   'Need Help with your loan?',
                   style: HomeStyles.helpTitle(context),
                 ),
-                SizedBox(height: h(2)),
-                Text(
-                  'Dedicated RM: ${data.rmName}',
-                  style: HomeStyles.helpSubtitle(context),
-                ),
               ],
             ),
           ),
           OutlinedButton.icon(
-            onPressed: onTalkToRm ?? () {},
+            onPressed:
+                onTalkToRm ??
+                () async => dialPhoneNumber(context, supportPhoneNumber),
             style: OutlinedButton.styleFrom(
               backgroundColor: AppColors.illustrationBackground,
               side: const BorderSide(color: AppColors.badgeBackground),
