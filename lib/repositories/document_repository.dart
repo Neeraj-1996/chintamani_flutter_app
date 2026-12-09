@@ -9,35 +9,41 @@ import '../core/network/api_exception.dart';
 class DocumentRepository {
   DocumentRepository({Dio? dio}) : _dio = dio ?? ApiClient.instance.dio;
 
+  static const Duration _uploadTimeout = Duration(seconds: 90);
+
   final Dio _dio;
 
   Future<void> uploadKycDocuments({
     required Uint8List profileImage,
+    required String profileImageName,
     required Uint8List panImage,
+    required String panImageName,
     required Uint8List aadhaarFrontImage,
+    required String aadhaarFrontImageName,
     required Uint8List aadhaarBackImage,
+    required String aadhaarBackImageName,
   }) async {
     try {
       final jpegType = DioMediaType('image', 'jpeg');
       final formData = FormData.fromMap({
         'profile_pic': MultipartFile.fromBytes(
           profileImage,
-          filename: 'profile_pic.jpg',
+          filename: profileImageName,
           contentType: jpegType,
         ),
         'pan_card_photo': MultipartFile.fromBytes(
           panImage,
-          filename: 'pan_card_photo.jpg',
+          filename: panImageName,
           contentType: jpegType,
         ),
         'aadhaar_front': MultipartFile.fromBytes(
           aadhaarFrontImage,
-          filename: 'aadhaar_front.jpg',
+          filename: aadhaarFrontImageName,
           contentType: jpegType,
         ),
         'aadhaar_back': MultipartFile.fromBytes(
           aadhaarBackImage,
-          filename: 'aadhaar_back.jpg',
+          filename: aadhaarBackImageName,
           contentType: jpegType,
         ),
       });
@@ -45,6 +51,10 @@ class DocumentRepository {
       final response = await _dio.post(
         ApiEndpoints.kycDocuments,
         data: formData,
+        options: Options(
+          sendTimeout: _uploadTimeout,
+          receiveTimeout: _uploadTimeout,
+        ),
       );
       final statusCode = response.statusCode;
       if (statusCode == null || statusCode < 200 || statusCode >= 300) {
@@ -120,6 +130,10 @@ class DocumentRepository {
       final response = await _dio.post(
         ApiEndpoints.loanDocuments,
         data: formData,
+        options: Options(
+          sendTimeout: _uploadTimeout,
+          receiveTimeout: _uploadTimeout,
+        ),
       );
       final statusCode = response.statusCode;
       if (statusCode == null || statusCode < 200 || statusCode >= 300) {

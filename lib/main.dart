@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -12,8 +13,12 @@ import 'core/routes/app_routes.dart';
 import 'providers/auth_provider.dart';
 import 'providers/loan_application_provider.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Lock the application to Portrait mode
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
   runApp(
     MultiProvider(
       providers: [
@@ -23,14 +28,17 @@ void main() {
       child: const MyApp(),
     ),
   );
+
   unawaited(_logFirebaseMessagingToken());
 }
 
 Future<void> _logFirebaseMessagingToken() async {
   try {
     await Firebase.initializeApp();
+
     final messaging = FirebaseMessaging.instance;
-    // The FCM registration token is needed here, not the newer installation ID.
+
+    // Retrieve FCM registration token
     // ignore: deprecated_member_use
     final token = await messaging.getToken();
 
@@ -62,9 +70,11 @@ class _MyAppState extends State<MyApp> {
 
   Future<void> _handleSessionExpired() async {
     final context = _navigatorKey.currentContext;
+
     if (context != null) {
       await context.read<AuthProvider>().logout();
     }
+
     _navigatorKey.currentState?.pushNamedAndRemoveUntil(
       AppRoutes.login,
       (route) => false,

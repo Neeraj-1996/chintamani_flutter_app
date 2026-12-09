@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
@@ -167,15 +168,34 @@ class _FinancialDocumentScreenState extends State<FinancialDocumentScreen> {
     final salarySlip3 = _salarySlip3!;
     setState(() => _isSubmitting = true);
     try {
+      final preferences = await SharedPreferences.getInstance();
+      final userName = preferences.getString('user_name') ?? '';
+      final uploadId = DateTime.now().toUtc().microsecondsSinceEpoch.toString();
       await _documentRepository.uploadFinancialDocuments(
         salarySlip1: salarySlip1.bytes,
-        salarySlip1Name: salarySlip1.name,
+        salarySlip1Name: _createUploadFileName(
+          userName,
+          'salaryslip1',
+          uploadId,
+        ),
         salarySlip2: salarySlip2.bytes,
-        salarySlip2Name: salarySlip2.name,
+        salarySlip2Name: _createUploadFileName(
+          userName,
+          'salaryslip2',
+          uploadId,
+        ),
         salarySlip3: salarySlip3.bytes,
-        salarySlip3Name: salarySlip3.name,
+        salarySlip3Name: _createUploadFileName(
+          userName,
+          'salaryslip3',
+          uploadId,
+        ),
         bankStatement: bankStatement.bytes,
-        bankStatementName: bankStatement.name,
+        bankStatementName: _createUploadFileName(
+          userName,
+          'bankstatement',
+          uploadId,
+        ),
         bankStatementPin: _bankPasswordController.text.trim(),
         salarySlipPin: _salaryPasswordController.text.trim(),
       );
@@ -193,6 +213,16 @@ class _FinancialDocumentScreenState extends State<FinancialDocumentScreen> {
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  String _createUploadFileName(
+    String userName,
+    String documentType,
+    String uploadId,
+  ) {
+    final safeUserName = userName.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    final filePrefix = safeUserName.isEmpty ? 'user' : safeUserName;
+    return '$filePrefix$documentType$uploadId.pdf';
   }
 
   @override

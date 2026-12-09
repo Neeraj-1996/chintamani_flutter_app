@@ -335,15 +335,15 @@ class _CompanyDetailsScreenState extends State<CompanyDetailsScreen> {
                   style: CompanyDetailsStyles.label(context),
                 ),
               ),
-              Text(
-                _emailVerified ? 'OTP Verification Sent' : 'Verify Email',
-                style: CompanyDetailsStyles.text(
-                  context,
-                  size: 12,
-                  weight: FontWeight.w600,
-                  color: AppColors.blueChinta,
-                ),
-              ),
+              // Text(
+              //   'Verify Email',
+              //   style: CompanyDetailsStyles.text(
+              //     context,
+              //     size: 12,
+              //     weight: FontWeight.w600,
+              //     color: AppColors.blueChinta,
+              //   ),
+              // ),
             ],
           ),
           SizedBox(height: h(context, 9)),

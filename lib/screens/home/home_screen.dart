@@ -6,6 +6,8 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../providers/auth_provider.dart';
 import '../../repositories/loan_repository.dart';
+
+import 'widgets/rejected_loan_card.dart';
 import '../drawer/app_end_drawer.dart';
 
 // Dashboard models
@@ -166,7 +168,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   SizedBox(height: h(16)),
 
-                  LoanJourneyCard(data: data),
+                  // LoanJourneyCard(data: data),
+                  if (status == 'rejected')
+                    RejectedLoanCard(data: data)
+                  else
+                    LoanJourneyCard(data: data),
 
                   if (status != 'disbursed' && status != 'rejected') ...[
                     SizedBox(height: h(16)),

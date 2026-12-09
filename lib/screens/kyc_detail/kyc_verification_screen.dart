@@ -1,13 +1,18 @@
-import 'dart:typed_data';
+import 'dart:math' as math;
 
+import 'package:camera/camera.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../core/routes/app_routes.dart';
 import '../../repositories/document_repository.dart';
 import 'widgets/kyc_bottom_action_bar.dart';
+import 'widgets/kyc_camera_capture_screen.dart';
 import 'widgets/kyc_document_checklist.dart';
 import 'widgets/kyc_header_widgets.dart';
 import 'widgets/kyc_identity_vault.dart';
@@ -15,6 +20,31 @@ import 'widgets/kyc_upload_guidelines.dart';
 import 'widgets/kyc_verification_app_bar.dart';
 
 enum KycDocType { selfie, pan, aadhaarFront, aadhaarBack }
+
+enum KycImageSource { camera, gallery }
+
+Uint8List? _compressKycImage((Uint8List, int) request) {
+  try {
+    final bytes = request.$1;
+    final quality = request.$2;
+    final decodedImage = img.decodeImage(bytes);
+    if (decodedImage == null) return null;
+
+    final orientedImage = img.bakeOrientation(decodedImage);
+    final scale = math.min(
+      1.0,
+      math.min(1280 / orientedImage.width, 1280 / orientedImage.height),
+    );
+    final resizedImage = img.copyResize(
+      orientedImage,
+      width: (orientedImage.width * scale).round(),
+      height: (orientedImage.height * scale).round(),
+    );
+    return Uint8List.fromList(img.encodeJpg(resizedImage, quality: quality));
+  } on Exception {
+    return null;
+  }
+}
 
 class KycVerificationScreen extends StatefulWidget {
   const KycVerificationScreen({super.key});
@@ -31,7 +61,6 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
   Uint8List? _aadhaarFrontBytes;
   Uint8List? _aadhaarBackBytes;
 
-  final ImagePicker _imagePicker = ImagePicker();
   final DocumentRepository _documentRepository = DocumentRepository();
   bool _isUploading = false;
 
@@ -45,31 +74,116 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
   }
 
   Future<void> _handleTileTap(KycDocType type) async {
-    if (type == KycDocType.selfie) {
-      final image = await _imagePicker.pickImage(
-        source: ImageSource.camera,
-        preferredCameraDevice: CameraDevice.front,
-        maxWidth: 1280,
-        maxHeight: 1280,
-        imageQuality: 70,
-      );
-      if (image == null || !mounted) return;
-      final imageBytes = await image.readAsBytes();
-      if (!mounted) return;
-      setState(() => _selfieBytes = imageBytes);
+    final isSelfie = type == KycDocType.selfie;
+    if (!isSelfie) {
+      final source = await _showImageSourcePicker();
+      if (source == null || !mounted) return;
+      final imageBytes = source == KycImageSource.gallery
+          ? await _pickGalleryImageBytes()
+          : await _captureKycPhoto(
+              lensDirection: CameraLensDirection.back,
+              quality: 65,
+            );
+      if (imageBytes == null || !mounted) return;
+      _setDocumentImage(type, imageBytes);
       return;
     }
 
-    final source = await _showImageSourcePicker();
-    if (source == null || !mounted) return;
-    final image = await _imagePicker.pickImage(
-      source: source,
-      maxWidth: 1280,
-      maxHeight: 1280,
-      imageQuality: 65,
+    final imageBytes = await _captureKycPhoto(
+      lensDirection: CameraLensDirection.front,
+      quality: 70,
     );
-    if (image == null || !mounted) return;
-    final imageBytes = await image.readAsBytes();
+    if (imageBytes == null || !mounted) return;
+    setState(() => _selfieBytes = imageBytes);
+  }
+
+  Future<Uint8List?> _captureKycPhoto({
+    required CameraLensDirection lensDirection,
+    required int quality,
+  }) async {
+    try {
+      final cameras = await availableCameras();
+      if (!mounted) return null;
+      if (cameras.isEmpty) {
+        _showCameraError('No camera is available on this device.');
+        return null;
+      }
+
+      var selectedCamera = cameras.first;
+      for (final camera in cameras) {
+        if (camera.lensDirection == lensDirection) {
+          selectedCamera = camera;
+          break;
+        }
+      }
+
+      final bytes = await Navigator.of(context).push<Uint8List>(
+        MaterialPageRoute(
+          builder: (_) => KycCameraCaptureScreen(camera: selectedCamera),
+        ),
+      );
+      if (bytes == null || !mounted) return null;
+
+      final compressedBytes = await compute(_compressKycImage, (
+        bytes,
+        quality,
+      ));
+      if (compressedBytes == null) {
+        _showCameraError('Could not process the captured image.');
+        return null;
+      }
+      return compressedBytes;
+    } on CameraException catch (error) {
+      _showCameraError(error.description ?? error.code);
+      return null;
+    } on Exception catch (error) {
+      _showCameraError(error.toString());
+      return null;
+    }
+  }
+
+  Future<Uint8List?> _pickGalleryImageBytes() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty || !mounted) return null;
+
+    final bytes = result.files.single.bytes;
+    if (bytes == null || bytes.isEmpty) {
+      _showImageReadError();
+      return null;
+    }
+
+    try {
+      final compressedBytes = await compute(_compressKycImage, (bytes, 65));
+      if (compressedBytes == null) {
+        _showImageReadError();
+        return null;
+      }
+      return compressedBytes;
+    } on Exception {
+      _showImageReadError();
+      return null;
+    }
+  }
+
+  void _showImageReadError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Could not read this image. Please choose another file.'),
+      ),
+    );
+  }
+
+  void _showCameraError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _setDocumentImage(KycDocType type, Uint8List imageBytes) {
     if (!mounted) return;
     setState(() {
       switch (type) {
@@ -89,8 +203,8 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
     });
   }
 
-  Future<ImageSource?> _showImageSourcePicker() async {
-    return showModalBottomSheet<ImageSource>(
+  Future<KycImageSource?> _showImageSourcePicker() async {
+    return showModalBottomSheet<KycImageSource>(
       context: context,
       backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(
@@ -127,7 +241,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
                     color: AppColors.blueChinta,
                   ),
                   title: const Text('Camera'),
-                  onTap: () => Navigator.pop(ctx, ImageSource.camera),
+                  onTap: () => Navigator.pop(ctx, KycImageSource.camera),
                 ),
                 ListTile(
                   leading: const Icon(
@@ -135,7 +249,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
                     color: AppColors.blueChinta,
                   ),
                   title: const Text('Gallery'),
-                  onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+                  onTap: () => Navigator.pop(ctx, KycImageSource.gallery),
                 ),
               ],
             ),
@@ -167,11 +281,30 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
 
     setState(() => _isUploading = true);
     try {
+      final preferences = await SharedPreferences.getInstance();
+      final userName = preferences.getString('user_name') ?? '';
+      final uploadId = DateTime.now().toUtc().microsecondsSinceEpoch.toString();
       await _documentRepository.uploadKycDocuments(
         profileImage: profileImage,
+        profileImageName: _createUploadFileName(
+          userName,
+          'profilepic',
+          uploadId,
+        ),
         panImage: panImage,
+        panImageName: _createUploadFileName(userName, 'pancardphoto', uploadId),
         aadhaarFrontImage: aadhaarFrontImage,
+        aadhaarFrontImageName: _createUploadFileName(
+          userName,
+          'aadhaarfront',
+          uploadId,
+        ),
         aadhaarBackImage: aadhaarBackImage,
+        aadhaarBackImageName: _createUploadFileName(
+          userName,
+          'aadhaarback',
+          uploadId,
+        ),
       );
 
       if (!mounted) return;
@@ -183,6 +316,16 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
     } finally {
       if (mounted) setState(() => _isUploading = false);
     }
+  }
+
+  String _createUploadFileName(
+    String userName,
+    String documentType,
+    String uploadId,
+  ) {
+    final safeUserName = userName.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    final filePrefix = safeUserName.isEmpty ? 'user' : safeUserName;
+    return '$filePrefix$documentType$uploadId.jpg';
   }
 
   @override
